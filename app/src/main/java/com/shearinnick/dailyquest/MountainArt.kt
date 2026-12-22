@@ -16,21 +16,27 @@ object MountainArt {
     private const val DP_PER_PIXEL = 3f
     private const val UPSCALE = 6
 
-    /** Placeholder climber. Edit the letters to change the sprite; colors are in [SPRITE_COLORS]. */
+    /** The climber. Edit the letters to change the sprite; colors are in [SPRITE_COLORS]. */
     private val SPRITE = listOf(
-        "..rrr..",
-        ".rrrrr.",
-        "..sks..",
-        "..sss..",
-        "bbttt..",
-        "bbttts.",
-        "bbttt..",
-        "..p.p..",
-        "..n.n..",
+        "...ooo...",
+        "..ooooo..",
+        ".ooooooo.",
+        "..hsssh..",
+        "..hkskh..",
+        "..yyyyy..",
+        "...yyy...",
+        ".bjjjjj..",
+        ".bjjjjjs.",
+        ".bjjjjj..",
+        "..ppppp..",
+        "..pp.pp..",
+        "..nn.nn..",
     )
+
+    /** Hat, hair, skin, eyes, beard, backpack, jacket, pants and boots. */
     private val SPRITE_COLORS = mapOf(
-        'r' to "#C8402F", 's' to "#F2BF8D", 'k' to "#3A2218", 'b' to "#8A5427",
-        't' to "#2F79A8", 'p' to "#3C3F63", 'n' to "#3A2218",
+        'o' to "#F07F1E", 'h' to "#F3D57A", 's' to "#C89B68", 'k' to "#2B1A18", 'y' to "#E6C05C",
+        'b' to "#8A5427", 'j' to "#71802F", 'p' to "#17171C", 'n' to "#CDA064",
     )
 
     fun render(widthDp: Float, heightDp: Float, step: Int, night: Boolean): Bitmap {
@@ -62,9 +68,9 @@ object MountainArt {
                 tree((w * f).roundToInt(), bottom + 2 + (i % 2) * 2)
             }
             trail(step)
-            px(cx + 4, top - 9, "#5A3A2A", 1, 10)
-            px(cx + 5, top - 9, "#C8402F", 5, 2)
-            px(cx + 5, top - 7, "#C8402F", 3, 1)
+            px(cx + 6, top - 9, "#5A3A2A", 1, 19)
+            px(cx + 7, top - 9, "#C8402F", 5, 2)
+            px(cx + 7, top - 7, "#C8402F", 3, 1)
             climber(step)
         }
 
@@ -189,7 +195,7 @@ object MountainArt {
 
         private fun climber(step: Int) {
             val (x, y) = trailAt(step.toFloat() / SUMMIT_STEPS)
-            val left = x - 3
+            val left = x - 4
             val head = y - SPRITE.size
             // A dark outline first, then the sprite on top.
             forEachSpritePixel { col, row, _ ->

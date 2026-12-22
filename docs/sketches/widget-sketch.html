@@ -57,8 +57,8 @@ const SKY = {
   dusk:  ["#59407c", "#a45382", "#e27a67", "#f6b56c"],
   night: ["#141a3c", "#1e2852", "#2c3a68", "#41507c"]
 };
-const SPRITE = ["..rrr..", ".rrrrr.", "..sks..", "..sss..", "bbttt..", "bbttts.", "bbttt..", "..p.p..", "..n.n.."];
-const SC = { r: "#c8402f", s: "#f2bf8d", k: "#3a2218", b: "#8a5427", t: "#2f79a8", p: "#3c3f63", n: "#3a2218" };
+const SPRITE = ["...ooo...", "..ooooo..", ".ooooooo.", "..hsssh..", "..hkskh..", "..yyyyy..", "...yyy...", ".bjjjjj..", ".bjjjjjs.", ".bjjjjj..", "..ppppp..", "..pp.pp..", "..nn.nn.."];
+const SC = { o: "#f07f1e", h: "#f3d57a", s: "#c89b68", k: "#2b1a18", y: "#e6c05c", b: "#8a5427", j: "#71802f", p: "#17171c", n: "#cda064" };
 const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 
 function draw(cv, step, tod) {
@@ -104,8 +104,8 @@ function draw(cv, step, tod) {
   for (let s = 0; s <= GOAL; s++) { const [x, y] = pos(s / GOAL); px(x, y - 1, s <= step ? "#ffd75e" : "#5a3a2a", 2, 2); }
   for (const s of [5, 10]) { const [x, y] = pos(s / GOAL); const tx = Math.round(x) + (x < cx ? 5 : -8), ty = Math.round(y);
     px(tx + 2, ty - 4, "#e9a23b"); px(tx + 1, ty - 3, "#e9a23b", 3, 1); px(tx, ty - 2, "#cf7a2c", 5, 2); px(tx + 2, ty - 2, "#4a2c1a", 1, 2); }
-  px(cx + 4, top - 9, "#5a3a2a", 1, 10); px(cx + 5, top - 9, "#c8402f", 5, 2); px(cx + 5, top - 7, "#c8402f", 3, 1);
-  const [hx, hy] = pos(now), ox = Math.round(hx) - 3, oy = Math.round(hy) - 9;
+  px(cx + 6, top - 9, "#5a3a2a", 1, 19); px(cx + 7, top - 9, "#c8402f", 5, 2); px(cx + 7, top - 7, "#c8402f", 3, 1);
+  const [hx, hy] = pos(now), ox = Math.round(hx) - 4, oy = Math.round(hy) - 13;
   SPRITE.forEach((r, y) => [...r].forEach((k, x) => {
     if (k !== ".") for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) if (((SPRITE[y + b] || "")[x + a] || ".") === ".") px(ox + x + a, oy + y + b, "#2b1a18");
   }));

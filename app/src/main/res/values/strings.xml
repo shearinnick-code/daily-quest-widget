@@ -4,6 +4,19 @@
     <string name="widget_name">Mountain climb</string>
     <string name="widget_description">Complete three small quests a day and climb the mountain each week.</string>
     <string name="intro">Finish three small quests a day to climb the mountain. The climb starts again every Monday, and a missed day never sends you back.</string>
+    <string name="progress">Step %1$d of %2$d this week</string>
+    <string name="summit_reached">Summit reached!</string>
+    <string name="climber_at">Climber at step %1$d of %2$d</string>
+    <string name="goals_heading">Your goals</string>
+    <string name="choose_day">Choose which day to edit</string>
+    <string name="every_day">Every day</string>
+    <string name="every_day_hint">These goals are used every day unless you set a different one for a weekday.</string>
+    <string name="weekday_hint">Leave a goal blank to use your every-day goal.</string>
+    <string name="area_move">Movement</string>
+    <string name="area_learn">Focus and learning</string>
+    <string name="area_fuel">Food, water or meds</string>
+    <string name="save_goals">Save goals</string>
+    <string name="goals_saved">Goals saved</string>
     <string name="add_widget">Add widget to home screen</string>
     <string name="add_widget_manually">Touch and hold your home screen, choose Widgets, then find Daily Quest.</string>
 </resources>

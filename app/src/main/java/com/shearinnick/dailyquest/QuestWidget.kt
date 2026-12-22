@@ -54,10 +54,10 @@ class QuestWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val store = QuestStore(context)
-        val initial = store.log.first()
+        val initial = store.state.first()
         provideContent {
-            val log by store.log.collectAsState(initial)
-            QuestWidgetContent(log, LocalDate.now())
+            val state by store.state.collectAsState(initial)
+            QuestWidgetContent(state, LocalDate.now())
         }
     }
 }
@@ -79,7 +79,8 @@ class ToggleQuest : ActionCallback {
 }
 
 @Composable
-private fun QuestWidgetContent(log: QuestLog, today: LocalDate) {
+private fun QuestWidgetContent(state: QuestState, today: LocalDate) {
+    val log = state.log
     val uiMode = LocalContext.current.resources.configuration.uiMode
     val night = uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     val paper = fixed(if (night) Color(0xFF35283A) else Color(0xFFF4E3B5))
@@ -111,7 +112,7 @@ private fun QuestWidgetContent(log: QuestLog, today: LocalDate) {
                 style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
-            DEFAULT_QUESTS.forEach { quest ->
+            state.plan.questsFor(today).forEach { quest ->
                 val done = log.isDone(quest, today)
                 CheckBox(
                     checked = done,

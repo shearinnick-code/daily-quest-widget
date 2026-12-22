@@ -18,7 +18,7 @@ on their day and habits. The repository should show the design reasoning as well
 | Missed days | Forgiven |
 | Visual style | Pixel art inspired by the warm, cozy feel of Stardew Valley, using only original art |
 | Story | A climber going up a mountain |
-| Climber | A small sprite of Nick |
+| Climber | A small sprite of Nick: orange hat, blonde hair and beard, olive skin, olive green jacket, black pants, tan boots |
 | Map | Starts again every Monday |
 | Summit | 15 of the week's 21 quests, so a few misses still allow a summit |
 | First layout | A, side by side |
@@ -31,7 +31,7 @@ on their day and habits. The repository should show the design reasoning as well
 2. One tap on the widget completes a quest. A second tap undoes it.
 3. Each completed quest moves a character one step along a map.
 4. The map shows weekly progress. A missed day adds nothing and removes nothing.
-5. A small companion app lets the user edit the quests.
+5. A companion app shows progress and lets the user set goals for every day or for one weekday.
 
 ### Example quests
 
@@ -66,4 +66,4 @@ Accounts, cloud sync, calendar access, notifications, social features and a Play
 See the [interactive sketch](sketches/widget-sketch.html). Download it and open it in a browser.
 
 - What happens to quests completed after the summit
-- Details of the climber sprite, which will be based on Nick
+- Whether the number of quests a day should be adjustable

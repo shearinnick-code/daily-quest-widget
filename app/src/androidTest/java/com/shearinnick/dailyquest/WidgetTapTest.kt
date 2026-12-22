@@ -15,6 +15,9 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.glance.appwidget.updateAll
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,11 +29,12 @@ class WidgetTapTest {
     private val context = instrumentation.targetContext
 
     @Test
-    fun tappingAQuestMovesTheClimber() {
+    fun tapsMoveTheClimberAndNewGoalsAppear() {
         shell("appwidget grantbind --package ${context.packageName} --user 0")
         val activity: Activity = instrumentation.startActivitySync(
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        shot("0-app")
         val manager = AppWidgetManager.getInstance(context)
         val host = AppWidgetHost(activity, 1)
         lateinit var root: FrameLayout
@@ -62,6 +66,16 @@ class WidgetTapTest {
         tapFirstQuest(root)
         waitFor(root, "Step 0 of 15")
         shot("3-after-undo")
+
+        val today = LocalDate.now().dayOfWeek
+        runBlocking {
+            QuestStore(context).setGoals(null, mapOf("move" to "Stretch", "learn" to "Sketch"))
+            QuestStore(context).setGoals(today, mapOf("move" to "Run 2 miles"))
+            QuestWidget().updateAll(context)
+        }
+        waitFor(root, "Run 2 miles")
+        waitFor(root, "Sketch")
+        shot("4-new-goals")
     }
 
     private fun tapFirstQuest(root: View) = instrumentation.runOnMainSync {
