@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Daily Quest</string>
+    <string name="widget_name">Mountain climb</string>
+    <string name="widget_description">Complete three small quests a day and climb the mountain each week.</string>
+    <string name="intro">Finish three small quests a day to climb the mountain. The climb starts again every Monday, and a missed day never sends you back.</string>
+    <string name="add_widget">Add widget to home screen</string>
+    <string name="add_widget_manually">Touch and hold your home screen, choose Widgets, then find Daily Quest.</string>
+</resources>

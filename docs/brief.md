@@ -18,7 +18,10 @@ on their day and habits. The repository should show the design reasoning as well
 | Missed days | Forgiven |
 | Visual style | Pixel art inspired by the warm, cozy feel of Stardew Valley, using only original art |
 | Story | A climber going up a mountain |
-| Map | Starts again each week |
+| Climber | A small sprite of Nick |
+| Map | Starts again every Monday |
+| Summit | 15 of the week's 21 quests, so a few misses still allow a summit |
+| First layout | A, side by side |
 | Test phone | Pixel 9a |
 | Working style | Nick leads product and design; Claude writes and explains the code |
 
@@ -62,8 +65,5 @@ Accounts, cloud sync, calendar access, notifications, social features and a Play
 
 See the [interactive sketch](sketches/widget-sketch.html). Download it and open it in a browser.
 
-- Main layout: A (side by side), B (mountain on top) or C (small)
-- Summit height. Proposed: 15 of the week's 21 quests, so a few misses still allow a summit
-- Which day the week starts. Proposed: Monday
 - What happens to quests completed after the summit
-- The climber's look and name
+- Details of the climber sprite, which will be based on Nick

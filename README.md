@@ -4,7 +4,7 @@ An Android home screen widget that turns everyday habits into three small quests
 Finish a quest with one tap and your character moves along the map.
 Missing a day never sends you backwards.
 
-**Status:** design stage. There is no app code yet.
+**Status:** early prototype with three fixed quests and a placeholder climber.
 
 ## Documents
 
