@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Quest widget sketch</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: #34495a; color: #f6ecd2; font: 16px/1.45 Roboto, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 860px; margin: auto; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  p { margin: 0 0 16px; max-width: 62ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; margin: 20px 0 28px; }
+  .controls label { display: flex; gap: 10px; align-items: center; }
+  select { font: inherit; padding: 6px 10px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start; }
+  canvas { display: block; image-rendering: pixelated; }
+  .widget { background: #f4e3b5; color: #4a2c1a; border-radius: 24px; overflow: hidden; }
+  .night .widget { background: #35283a; color: #f8e7c0; }
+  .a { width: 384px; max-width: 100%; height: 192px; display: flex; }
+  .a canvas { width: 168px; height: 192px; flex: none; }
+  .b { width: 384px; max-width: 100%; }
+  .b canvas { width: 100%; height: auto; }
+  .c { width: 184px; }
+  .c canvas { width: 184px; height: 120px; }
+  .panel { flex: 1; min-width: 0; padding: 10px 8px 6px 10px; }
+  .head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; padding: 0 6px 4px; }
+  .q { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: left; padding: 4px 6px; border-radius: 12px; cursor: pointer; }
+  .q:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #d9782d; outline-offset: -2px; }
+  .box { width: 24px; height: 24px; flex: none; border: 3px solid currentColor; display: grid; place-items: center; font: 700 17px/1 sans-serif; }
+  .q[aria-pressed=true] .box { background: #3f7d3a; border-color: #3f7d3a; color: #fff; }
+  .q[aria-pressed=true] .t { text-decoration: line-through; }
+</style>
+</head>
+<body>
+<main id="root">
+  <h1>Daily Quest: first sketch</h1>
+  <p>Tap a quest to move the climber. All three sizes share the same day, so you can compare them.</p>
+  <div class="controls">
+    <label>Steps before today <input id="base" type="range" min="0" max="15" value="6"> <output id="baseOut">6</output></label>
+    <label>Time of day <select id="time"><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label>
+  </div>
+  <div class="grid">
+    <section><h2>A. Side by side</h2><div class="widget a"><canvas width="56" height="64"></canvas><div class="panel"><div class="head"><span>Today</span><span class="count"></span></div><div class="list"></div></div></div></section>
+    <section><h2>B. Mountain on top</h2><div class="widget b"><canvas width="128" height="64"></canvas><div class="panel"><div class="head"><span>Today</span><span class="count"></span></div><div class="list"></div></div></div></section>
+    <section><h2>C. Small</h2><div class="widget c"><canvas width="92" height="60"></canvas><div class="panel"><div class="next"></div></div></div></section>
+  </div>
+</main>
+<script>
+const GOAL = 15;
+const quests = ["Walk 10 minutes", "Read 5 pages", "Drink water"];
+const done = [true, false, false];
+const root = document.getElementById("root"), base = document.getElementById("base"), time = document.getElementById("time");
+const SKY = {
+  day:   ["#5fb4dc", "#83c9e2", "#aeddE2", "#d9edd2"],
+  dusk:  ["#59407c", "#a45382", "#e27a67", "#f6b56c"],
+  night: ["#141a3c", "#1e2852", "#2c3a68", "#41507c"]
+};
+const SPRITE = ["..rrr..", ".rrrrr.", "..sks..", "..sss..", "bbttt..", "bbttts.", "bbttt..", "..p.p..", "..n.n.."];
+const SC = { r: "#c8402f", s: "#f2bf8d", k: "#3a2218", b: "#8a5427", t: "#2f79a8", p: "#3c3f63", n: "#3a2218" };
+const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+
+function draw(cv, step, tod) {
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const cx = Math.round(W / 2), top = 13, bot = H - 7, half = Math.min(W * 0.47, H * 0.78);
+  const sky = SKY[tod], night = tod === "night";
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = y / H * 4, i = Math.min(3, Math.floor(v));
+    const dither = v - i > 0.72 && (x + y) % 2 === 0;
+    px(x, y, sky[Math.min(3, i + (dither ? 1 : 0))]);
+  }
+  if (night) for (let i = 0; i < W / 4; i++) px(noise(i, 1) * W, noise(i, 2) * H * 0.5, "#f5edc8");
+  const sunX = Math.round(W * 0.14);
+  px(sunX, 6, night ? "#f1ecd2" : "#ffe58a", 6, 8); px(sunX - 1, 7, night ? "#f1ecd2" : "#ffe58a", 8, 6);
+  if (!night) { const c = tod === "day" ? "#f8fbef" : "#f3a489"; px(W * .73, 10, c, 10, 3); px(W * .73 + 2, 8, c, 5, 2); }
+  for (let x = 0; x < W; x++) {
+    const h = 15 + Math.round(6 * Math.sin(x / 9) + 4 * Math.sin(x / 4 + 1));
+    px(x, bot - h, night ? "#34436c" : tod === "dusk" ? "#8d5480" : "#7fb0b8", 1, h);
+  }
+  const hw = y => Math.max(1, (y - top) / (bot - top) * half);
+  const rock = night ? ["#66708f", "#515a7c", "#3f4768"] : tod === "dusk" ? ["#bd8078", "#955f6d", "#714b62"] : ["#b29a7c", "#927a67", "#725e58"];
+  const snow = night ? ["#d5def0", "#a5b2d2"] : ["#fffdf0", "#cfdfe8"];
+  const grass = night ? ["#2f5a4b", "#24483f"] : tod === "dusk" ? ["#6f8246", "#56683d"] : ["#6fa83f", "#528a36"];
+  for (let y = top; y < bot; y++) {
+    const e = Math.round(hw(y) + (noise(y, 7) - .5) * 2.4), p = (y - top) / (bot - top);
+    for (let x = cx - e; x <= cx + e; x++) {
+      const lit = x < cx + Math.round(Math.sin(y / 3) * 2), n = noise(Math.floor(x / 2), Math.floor(y / 2));
+      let c = lit ? (n > .84 ? rock[1] : rock[0]) : (n > .8 ? rock[2] : rock[1]);
+      if (p < .24 + noise(x, 3) * .1) c = snow[lit ? 0 : 1];
+      if (p > .74 + noise(x, 5) * .12) c = grass[lit ? 0 : 1];
+      px(x, y, c);
+    }
+  }
+  px(0, bot, grass[0], W, H - bot);
+  for (let i = 0; i < W * 0.6; i++) px(noise(i, 9) * W, bot + 1 + noise(i, 10) * 6, grass[1]);
+  const tree = (x, y) => { const d = night ? "#1d4038" : "#2f6b35", l = night ? "#2a5647" : "#438a3e";
+    px(x, y - 8, l); px(x - 1, y - 7, l, 3, 2); px(x - 2, y - 5, d, 5, 2); px(x - 3, y - 3, d, 7, 2); px(x - 2, y - 5, l, 2, 1); px(x, y - 1, "#6b4025", 1, 2); };
+  [.05, .16, .86, .96].forEach((f, i) => tree(Math.round(W * f), bot + 2 + (i % 2) * 2));
+  const pos = t => { const y = bot - t * (bot - top); const tri = 2 * Math.abs(2 * ((t * 1.75 + .25) % 1) - 1) - 1; return [cx + tri * hw(y) * .58, y]; };
+  const now = Math.min(step, GOAL) / GOAL;
+  for (let i = 0; i <= 150; i++) { const [x, y] = pos(i / 150); px(x, y, i / 150 <= now ? "#ffd75e" : night ? "#8f86a0" : "#e6cf9c", 1, 1); }
+  for (let s = 0; s <= GOAL; s++) { const [x, y] = pos(s / GOAL); px(x, y - 1, s <= step ? "#ffd75e" : "#5a3a2a", 2, 2); }
+  for (const s of [5, 10]) { const [x, y] = pos(s / GOAL); const tx = Math.round(x) + (x < cx ? 5 : -8), ty = Math.round(y);
+    px(tx + 2, ty - 4, "#e9a23b"); px(tx + 1, ty - 3, "#e9a23b", 3, 1); px(tx, ty - 2, "#cf7a2c", 5, 2); px(tx + 2, ty - 2, "#4a2c1a", 1, 2); }
+  px(cx + 4, top - 9, "#5a3a2a", 1, 10); px(cx + 5, top - 9, "#c8402f", 5, 2); px(cx + 5, top - 7, "#c8402f", 3, 1);
+  const [hx, hy] = pos(now), ox = Math.round(hx) - 3, oy = Math.round(hy) - 9;
+  SPRITE.forEach((r, y) => [...r].forEach((k, x) => {
+    if (k !== ".") for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) if (((SPRITE[y + b] || "")[x + a] || ".") === ".") px(ox + x + a, oy + y + b, "#2b1a18");
+  }));
+  SPRITE.forEach((r, y) => [...r].forEach((k, x) => { if (k !== ".") px(ox + x, oy + y, SC[k]); }));
+}
+function button(i) {
+  const b = document.createElement("button"); b.className = "q"; b.type = "button"; b.setAttribute("aria-pressed", done[i]);
+  const box = document.createElement("span"); box.className = "box"; box.textContent = done[i] ? "✓" : ""; box.setAttribute("aria-hidden", "true");
+  const t = document.createElement("span"); t.className = "t"; t.textContent = quests[i];
+  b.append(box, t); b.onclick = () => { done[i] = !done[i]; render(); }; return b;
+}
+function render() {
+  const step = Math.min(GOAL, +base.value + done.filter(Boolean).length);
+  document.getElementById("baseOut").textContent = base.value;
+  root.classList.toggle("night", time.value === "night");
+  document.querySelectorAll("canvas").forEach(c => { c.setAttribute("role", "img"); c.setAttribute("aria-label", `Climber at step ${step} of ${GOAL}`); draw(c, step, time.value); });
+  document.querySelectorAll(".count").forEach(e => e.textContent = step >= GOAL ? "Summit!" : `${step} of ${GOAL}`);
+  document.querySelectorAll(".list").forEach(e => e.replaceChildren(...quests.map((_, i) => button(i))));
+  const n = done.indexOf(false), next = document.querySelector(".next");
+  if (n >= 0) next.replaceChildren(button(n)); else next.textContent = "All done today";
+}
+base.oninput = render; time.onchange = render;
+const q = new URLSearchParams(location.search); if (q.get("time")) time.value = q.get("time"); if (q.get("base")) base.value = q.get("base");
+render();
+</script>
+</body>
+</html>
