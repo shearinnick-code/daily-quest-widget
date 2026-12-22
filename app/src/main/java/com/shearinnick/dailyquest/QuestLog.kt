@@ -13,9 +13,6 @@ val DEFAULT_QUESTS = listOf(
     Quest("fuel", "Drink water"),
 )
 
-/** Steps needed to reach the top, out of 21 possible quests a week. */
-const val SUMMIT_STEPS = 15
-
 /**
  * The quests completed so far. Each entry is "date/questId".
  *
@@ -35,14 +32,13 @@ data class QuestLog(val entries: Set<String> = emptySet()) {
         return QuestLog(current)
     }
 
-    /** Quests completed since Monday, capped at the summit. */
+    /** Quests completed since Monday. */
     fun stepsThisWeek(day: LocalDate): Int {
         val monday = weekStart(day)
-        val count = entries.count { entry ->
+        return entries.count { entry ->
             val date = LocalDate.parse(entry.substringBefore('/'))
             !date.isBefore(monday) && !date.isAfter(day)
         }
-        return count.coerceAtMost(SUMMIT_STEPS)
     }
 
     companion object {

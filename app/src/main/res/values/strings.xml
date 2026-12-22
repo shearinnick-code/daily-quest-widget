@@ -7,6 +7,13 @@
     <string name="progress">Step %1$d of %2$d this week</string>
     <string name="summit_reached">Summit reached!</string>
     <string name="climber_at">Climber at step %1$d of %2$d</string>
+    <string name="level">Level %1$d</string>
+    <string name="summit_heading">Steps to the summit</string>
+    <string name="summit_hint">Each finished quest is one step, and a full week has 21. Reach the summit to gain a level. Changing this updates the current week but never takes away levels from past weeks.</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="lower_summit">One step fewer</string>
+    <string name="raise_summit">One step more</string>
     <string name="goals_heading">Your goals</string>
     <string name="choose_day">Choose which day to edit</string>
     <string name="every_day">Every day</string>

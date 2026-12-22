@@ -18,6 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.glance.appwidget.updateAll
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,12 +61,26 @@ class WidgetTapTest {
 
         waitFor(root, "Step 0 of 15")
         shot("1-before")
-        tapFirstQuest(root)
+        tapQuest(root, 0)
         waitFor(root, "Step 1 of 15")
         shot("2-after-tap")
-        tapFirstQuest(root)
+        tapQuest(root, 0)
         waitFor(root, "Step 0 of 15")
         shot("3-after-undo")
+
+        // Lower the summit to three steps, then climb it to gain a level.
+        waitFor(root, "Lv 1")
+        runBlocking {
+            QuestStore(context).moveSummit(-12, LocalDate.now())
+            QuestWidget().updateAll(context)
+        }
+        waitFor(root, "Step 0 of 3")
+        for (index in 0..2) {
+            tapQuest(root, index)
+            waitFor(root, if (index < 2) "Step ${index + 1} of 3" else "Summit reached!")
+        }
+        waitFor(root, "Lv 2")
+        shot("4-level-up")
 
         val today = LocalDate.now().dayOfWeek
         runBlocking {
@@ -75,11 +90,23 @@ class WidgetTapTest {
         }
         waitFor(root, "Run 2 miles")
         waitFor(root, "Sketch")
-        shot("4-new-goals")
+        shot("5-new-goals")
     }
 
-    private fun tapFirstQuest(root: View) = instrumentation.runOnMainSync {
-        views(root).filterIsInstance<CompoundButton>().first().performClick()
+    @Test
+    fun everySkyAndSummitDrawsItsOwnPicture() {
+        for (summit in SUMMIT_RANGE) {
+            for (step in 0..summit) {
+                val pictures = SkyPhase.entries.map { MountainArt.render(160f, 200f, step, summit, it) }
+                for (a in pictures.indices) {
+                    for (b in 0 until a) assertFalse(pictures[a].sameAs(pictures[b]))
+                }
+            }
+        }
+    }
+
+    private fun tapQuest(root: View, index: Int) = instrumentation.runOnMainSync {
+        views(root).filterIsInstance<CompoundButton>()[index].performClick()
     }
 
     private fun waitFor(root: View, text: String) {

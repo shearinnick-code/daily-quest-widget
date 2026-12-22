@@ -20,7 +20,9 @@ on their day and habits. The repository should show the design reasoning as well
 | Story | A climber going up a mountain |
 | Climber | A small sprite of Nick: orange hat, blonde hair and beard, olive skin, olive green jacket, black pants, tan boots |
 | Map | Starts again every Monday |
-| Summit | 15 of the week's 21 quests, so a few misses still allow a summit |
+| Summit | 15 of the week's 21 quests by default, so a few misses still allow a summit. Adjustable from 3 to 21, and the path redraws to match |
+| Levels | Each week that reaches the summit adds one level. The experience bar is the current week's climb. Past levels are never lost |
+| Sky | Sunrise from 6:00, day from 9:00, sunset from 17:00, night from 20:00. Fixed hours avoid asking for a location |
 | First layout | A, side by side |
 | Test phone | Pixel 9a |
 | Working style | Nick leads product and design; Claude writes and explains the code |

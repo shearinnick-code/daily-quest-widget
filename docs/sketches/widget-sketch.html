@@ -26,7 +26,11 @@
   .c canvas { width: 184px; height: 120px; }
   .panel { flex: 1; min-width: 0; padding: 10px 8px 6px 10px; }
   .head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; padding: 0 6px 4px; }
-  .q { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: left; padding: 4px 6px; border-radius: 12px; cursor: pointer; }
+  .xp { height: 8px; margin: 0 6px 2px; background: #d9c08a; }
+  .night .xp { background: #5a4660; }
+  .xp i { display: block; height: 100%; background: #3f7d3a; }
+  .night .xp i { background: #8ccb6e; }
+  .q { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 10px; border: 0; background: none; color: inherit; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.2; text-align: left; padding: 4px 6px; border-radius: 12px; cursor: pointer; }
   .q:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid #d9782d; outline-offset: -2px; }
   .box { width: 24px; height: 24px; flex: none; border: 3px solid currentColor; display: grid; place-items: center; font: 700 17px/1 sans-serif; }
   .q[aria-pressed=true] .box { background: #3f7d3a; border-color: #3f7d3a; color: #fff; }
@@ -38,25 +42,32 @@
   <h1>Daily Quest: first sketch</h1>
   <p>Tap a quest to move the climber. All three sizes share the same day, so you can compare them.</p>
   <div class="controls">
-    <label>Steps before today <input id="base" type="range" min="0" max="15" value="6"> <output id="baseOut">6</output></label>
-    <label>Time of day <select id="time"><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select></label>
+    <label>Steps to the summit <input id="goal" type="range" min="3" max="21" value="15"> <output id="goalOut">15</output></label>
+    <label>Steps before today <input id="base" type="range" min="0" max="21" value="6"> <output id="baseOut">6</output></label>
+    <label>Time of day <select id="time"><option value="sunrise">Sunrise</option><option value="day" selected>Day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
   </div>
   <div class="grid">
-    <section><h2>A. Side by side</h2><div class="widget a"><canvas width="56" height="64"></canvas><div class="panel"><div class="head"><span>Today</span><span class="count"></span></div><div class="list"></div></div></div></section>
-    <section><h2>B. Mountain on top</h2><div class="widget b"><canvas width="128" height="64"></canvas><div class="panel"><div class="head"><span>Today</span><span class="count"></span></div><div class="list"></div></div></div></section>
+    <section><h2>A. Side by side</h2><div class="widget a"><canvas width="56" height="64"></canvas><div class="panel"><div class="head"><span class="count"></span><span class="level"></span></div><div class="xp"><i></i></div><div class="list"></div></div></div></section>
+    <section><h2>B. Mountain on top</h2><div class="widget b"><canvas width="128" height="64"></canvas><div class="panel"><div class="head"><span class="count"></span><span class="level"></span></div><div class="xp"><i></i></div><div class="list"></div></div></div></section>
     <section><h2>C. Small</h2><div class="widget c"><canvas width="92" height="60"></canvas><div class="panel"><div class="next"></div></div></div></section>
   </div>
 </main>
 <script>
-const GOAL = 15;
+let GOAL = 15;
 const quests = ["Walk 10 minutes", "Read 5 pages", "Drink water"];
 const done = [true, false, false];
-const root = document.getElementById("root"), base = document.getElementById("base"), time = document.getElementById("time");
-const SKY = {
-  day:   ["#5fb4dc", "#83c9e2", "#aeddE2", "#d9edd2"],
-  dusk:  ["#59407c", "#a45382", "#e27a67", "#f6b56c"],
-  night: ["#141a3c", "#1e2852", "#2c3a68", "#41507c"]
+const root = document.getElementById("root"), base = document.getElementById("base"), time = document.getElementById("time"), goal = document.getElementById("goal");
+const PALETTE = {
+  sunrise: { sky: ["#4f6fa8", "#9a86b4", "#f0a79a", "#fbd9a0"], light: "#fff0a8", cloud: "#ffd9c4", hills: "#8a86a8",
+    rock: ["#c49a86", "#9d7a74", "#77606a"], snow: ["#ffeedd", "#dcc3cf"], grass: ["#7a9a48", "#5d7d40"], tree: ["#33633a", "#4b8343"], trail: "#f0d2a0" },
+  day: { sky: ["#5fb4dc", "#83c9e2", "#aedde2", "#d9edd2"], light: "#ffe58a", cloud: "#f8fbef", hills: "#7fb0b8",
+    rock: ["#b29a7c", "#927a67", "#725e58"], snow: ["#fffdf0", "#cfdfe8"], grass: ["#6fa83f", "#528a36"], tree: ["#2f6b35", "#438a3e"], trail: "#e6cf9c" },
+  sunset: { sky: ["#59407c", "#a45382", "#e27a67", "#f6b56c"], light: "#ffd267", cloud: "#f3a489", hills: "#8d5480",
+    rock: ["#bd8078", "#955f6d", "#714b62"], snow: ["#ffe6cf", "#d3a9b4"], grass: ["#6f8246", "#56683d"], tree: ["#34533a", "#4a6d40"], trail: "#e6cf9c" },
+  night: { sky: ["#141a3c", "#1e2852", "#2c3a68", "#41507c"], light: "#f1ecd2", cloud: null, hills: "#34436c",
+    rock: ["#66708f", "#515a7c", "#3f4768"], snow: ["#d5def0", "#a5b2d2"], grass: ["#2f5a4b", "#24483f"], tree: ["#1d4038", "#2a5647"], trail: "#8f86a0" }
 };
+
 const SPRITE = ["...ooo...", "..ooooo..", ".ooooooo.", "..hsssh..", "..hkskh..", "..yyyyy..", "...yyy...", ".bjjjjj..", ".bjjjjjs.", ".bjjjjj..", "..ppppp..", "..pp.pp..", "..nn.nn.."];
 const SC = { o: "#f07f1e", h: "#f3d57a", s: "#c89b68", k: "#2b1a18", y: "#e6c05c", b: "#8a5427", j: "#71802f", p: "#17171c", n: "#cda064" };
 const noise = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
@@ -65,24 +76,24 @@ function draw(cv, step, tod) {
   const g = cv.getContext("2d"), W = cv.width, H = cv.height;
   const px = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   const cx = Math.round(W / 2), top = 13, bot = H - 7, half = Math.min(W * 0.47, H * 0.78);
-  const sky = SKY[tod], night = tod === "night";
+  const { sky, light, cloud, hills, rock, snow, grass, tree: leaf, trail } = PALETTE[tod];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const v = y / H * 4, i = Math.min(3, Math.floor(v));
     const dither = v - i > 0.72 && (x + y) % 2 === 0;
     px(x, y, sky[Math.min(3, i + (dither ? 1 : 0))]);
   }
-  if (night) for (let i = 0; i < W / 4; i++) px(noise(i, 1) * W, noise(i, 2) * H * 0.5, "#f5edc8");
-  const sunX = Math.round(W * 0.14);
-  px(sunX, 6, night ? "#f1ecd2" : "#ffe58a", 6, 8); px(sunX - 1, 7, night ? "#f1ecd2" : "#ffe58a", 8, 6);
-  if (!night) { const c = tod === "day" ? "#f8fbef" : "#f3a489"; px(W * .73, 10, c, 10, 3); px(W * .73 + 2, 8, c, 5, 2); }
-  for (let x = 0; x < W; x++) {
-    const h = 15 + Math.round(6 * Math.sin(x / 9) + 4 * Math.sin(x / 4 + 1));
-    px(x, bot - h, night ? "#34436c" : tod === "dusk" ? "#8d5480" : "#7fb0b8", 1, h);
+  if (tod === "night") for (let i = 0; i < W / 2; i++) {
+    const x = noise(i, 1) * W, y = noise(i, 2) * H * 0.55;
+    px(x, y, i % 3 ? "#a9b3d6" : "#f5edc8");
   }
+  const hill = x => 15 + Math.round(6 * Math.sin(x / 9) + 4 * Math.sin(x / 4 + 1));
+  // The sun rises on the left and sets on the right, half behind the hills.
+  const low = tod === "sunrise" || tod === "sunset";
+  const lx = Math.round(W * (tod === "sunset" ? 0.84 : 0.1)), ly = low ? bot - hill(lx + 3) - 5 : 6;
+  px(lx, ly, light, 6, 8); px(lx - 1, ly + 1, light, 8, 6);
+  if (cloud) { const cl = Math.round(W * .73); px(cl, 10, cloud, 10, 3); px(cl + 2, 8, cloud, 5, 2); }
+  for (let x = 0; x < W; x++) px(x, bot - hill(x), hills, 1, hill(x));
   const hw = y => Math.max(1, (y - top) / (bot - top) * half);
-  const rock = night ? ["#66708f", "#515a7c", "#3f4768"] : tod === "dusk" ? ["#bd8078", "#955f6d", "#714b62"] : ["#b29a7c", "#927a67", "#725e58"];
-  const snow = night ? ["#d5def0", "#a5b2d2"] : ["#fffdf0", "#cfdfe8"];
-  const grass = night ? ["#2f5a4b", "#24483f"] : tod === "dusk" ? ["#6f8246", "#56683d"] : ["#6fa83f", "#528a36"];
   for (let y = top; y < bot; y++) {
     const e = Math.round(hw(y) + (noise(y, 7) - .5) * 2.4), p = (y - top) / (bot - top);
     for (let x = cx - e; x <= cx + e; x++) {
@@ -95,14 +106,14 @@ function draw(cv, step, tod) {
   }
   px(0, bot, grass[0], W, H - bot);
   for (let i = 0; i < W * 0.6; i++) px(noise(i, 9) * W, bot + 1 + noise(i, 10) * 6, grass[1]);
-  const tree = (x, y) => { const d = night ? "#1d4038" : "#2f6b35", l = night ? "#2a5647" : "#438a3e";
+  const tree = (x, y) => { const [d, l] = leaf;
     px(x, y - 8, l); px(x - 1, y - 7, l, 3, 2); px(x - 2, y - 5, d, 5, 2); px(x - 3, y - 3, d, 7, 2); px(x - 2, y - 5, l, 2, 1); px(x, y - 1, "#6b4025", 1, 2); };
   [.05, .16, .86, .96].forEach((f, i) => tree(Math.round(W * f), bot + 2 + (i % 2) * 2));
   const pos = t => { const y = bot - t * (bot - top); const tri = 2 * Math.abs(2 * ((t * 1.75 + .25) % 1) - 1) - 1; return [cx + tri * hw(y) * .58, y]; };
   const now = Math.min(step, GOAL) / GOAL;
-  for (let i = 0; i <= 150; i++) { const [x, y] = pos(i / 150); px(x, y, i / 150 <= now ? "#ffd75e" : night ? "#8f86a0" : "#e6cf9c", 1, 1); }
+  for (let i = 0; i <= 150; i++) { const [x, y] = pos(i / 150); px(x, y, i / 150 <= now ? "#ffd75e" : trail, 1, 1); }
   for (let s = 0; s <= GOAL; s++) { const [x, y] = pos(s / GOAL); px(x, y - 1, s <= step ? "#ffd75e" : "#5a3a2a", 2, 2); }
-  for (const s of [5, 10]) { const [x, y] = pos(s / GOAL); const tx = Math.round(x) + (x < cx ? 5 : -8), ty = Math.round(y);
+  for (const s of [Math.round(GOAL / 3), Math.round(GOAL * 2 / 3)]) { const [x, y] = pos(s / GOAL); const tx = Math.round(x) + (x < cx ? 5 : -8), ty = Math.round(y);
     px(tx + 2, ty - 4, "#e9a23b"); px(tx + 1, ty - 3, "#e9a23b", 3, 1); px(tx, ty - 2, "#cf7a2c", 5, 2); px(tx + 2, ty - 2, "#4a2c1a", 1, 2); }
   px(cx + 6, top - 9, "#5a3a2a", 1, 19); px(cx + 7, top - 9, "#c8402f", 5, 2); px(cx + 7, top - 7, "#c8402f", 3, 1);
   const [hx, hy] = pos(now), ox = Math.round(hx) - 4, oy = Math.round(hy) - 13;
@@ -118,17 +129,21 @@ function button(i) {
   b.append(box, t); b.onclick = () => { done[i] = !done[i]; render(); }; return b;
 }
 function render() {
+  GOAL = +goal.value;
+  document.getElementById("goalOut").textContent = GOAL;
   const step = Math.min(GOAL, +base.value + done.filter(Boolean).length);
   document.getElementById("baseOut").textContent = base.value;
   root.classList.toggle("night", time.value === "night");
   document.querySelectorAll("canvas").forEach(c => { c.setAttribute("role", "img"); c.setAttribute("aria-label", `Climber at step ${step} of ${GOAL}`); draw(c, step, time.value); });
-  document.querySelectorAll(".count").forEach(e => e.textContent = step >= GOAL ? "Summit!" : `${step} of ${GOAL}`);
+  document.querySelectorAll(".count").forEach(e => e.textContent = step >= GOAL ? "Summit!" : `Step ${step} of ${GOAL}`);
+  document.querySelectorAll(".level").forEach(e => e.textContent = `Lv ${step >= GOAL ? 3 : 2}`);
+  document.querySelectorAll(".xp i").forEach(e => e.style.width = `${step / GOAL * 100}%`);
   document.querySelectorAll(".list").forEach(e => e.replaceChildren(...quests.map((_, i) => button(i))));
   const n = done.indexOf(false), next = document.querySelector(".next");
   if (n >= 0) next.replaceChildren(button(n)); else next.textContent = "All done today";
 }
-base.oninput = render; time.onchange = render;
-const q = new URLSearchParams(location.search); if (q.get("time")) time.value = q.get("time"); if (q.get("base")) base.value = q.get("base");
+base.oninput = render; goal.oninput = render; time.onchange = render;
+const q = new URLSearchParams(location.search); if (q.get("time")) time.value = q.get("time"); if (q.get("goal")) goal.value = q.get("goal"); if (q.get("base")) base.value = q.get("base");
 render();
 </script>
 </body>

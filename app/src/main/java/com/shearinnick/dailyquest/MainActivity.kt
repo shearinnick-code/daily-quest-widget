@@ -3,12 +3,12 @@ package com.shearinnick.dailyquest
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.widget.AdapterView
@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
@@ -24,6 +25,7 @@ import android.widget.Toast
 import androidx.glance.appwidget.updateAll
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +42,12 @@ class MainActivity : Activity() {
     private val store by lazy { QuestStore(this) }
     private val fields = mutableMapOf<String, EditText>()
     private lateinit var art: ImageView
+    private lateinit var level: TextView
+    private lateinit var experience: ProgressBar
     private lateinit var progress: TextView
+    private lateinit var summit: TextView
+    private lateinit var lower: Button
+    private lateinit var higher: Button
     private lateinit var hint: TextView
     private lateinit var dayMenu: Spinner
     private var screen: CoroutineScope? = null
@@ -81,7 +88,14 @@ class MainActivity : Activity() {
             setPadding(space, space, space, space)
         }
         art = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-        progress = text(size = 22f, bold = true)
+        level = text(size = 22f, bold = true)
+        experience = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        progress = text(size = 16f, bold = true)
+        summit = text(size = 22f, bold = true).apply { gravity = Gravity.CENTER }
+        lower = button(R.string.minus) { moveSummit(-1) }
+        lower.contentDescription = getString(R.string.lower_summit)
+        higher = button(R.string.plus) { moveSummit(1) }
+        higher.contentDescription = getString(R.string.raise_summit)
         hint = text(size = 14f)
         dayMenu = Spinner(this).apply {
             adapter = ArrayAdapter(
@@ -103,8 +117,20 @@ class MainActivity : Activity() {
         }
 
         column.addView(art, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(200)))
+        column.addView(level)
+        column.addView(experience)
         column.addView(progress)
         column.addView(text(R.string.intro, 16f))
+        column.addView(text(R.string.summit_heading, 22f, bold = true, topSpace = 24))
+        column.addView(text(R.string.summit_hint, 14f))
+        column.addView(
+            LinearLayout(this).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(lower)
+                addView(summit, LinearLayout.LayoutParams(dp(72), LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(higher)
+            },
+        )
         column.addView(text(R.string.goals_heading, 22f, bold = true, topSpace = 24))
         column.addView(dayMenu)
         column.addView(hint)
@@ -141,15 +167,28 @@ class MainActivity : Activity() {
     }
 
     private fun showProgress() {
-        val steps = saved.log.stepsThisWeek(LocalDate.now())
-        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
-            Configuration.UI_MODE_NIGHT_YES
-        art.setImageBitmap(MountainArt.render(240f, 200f, steps, night))
-        art.contentDescription = getString(R.string.climber_at, steps, SUMMIT_STEPS)
-        progress.text = if (steps >= SUMMIT_STEPS) {
+        val today = LocalDate.now()
+        val steps = saved.steps(today)
+        val goal = saved.summitSteps
+        art.setImageBitmap(MountainArt.render(240f, 200f, steps, goal, SkyPhase.at(LocalTime.now())))
+        art.contentDescription = getString(R.string.climber_at, steps, goal)
+        level.text = getString(R.string.level, saved.level)
+        experience.max = goal
+        experience.progress = steps
+        progress.text = if (saved.atSummit(today)) {
             getString(R.string.summit_reached)
         } else {
-            getString(R.string.progress, steps, SUMMIT_STEPS)
+            getString(R.string.progress, steps, goal)
+        }
+        summit.text = goal.toString()
+        lower.isEnabled = goal > SUMMIT_RANGE.first
+        higher.isEnabled = goal < SUMMIT_RANGE.last
+    }
+
+    private fun moveSummit(by: Int) {
+        screen?.launch {
+            store.moveSummit(by, LocalDate.now())
+            QuestWidget().updateAll(this@MainActivity)
         }
     }
 

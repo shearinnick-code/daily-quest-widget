@@ -39,14 +39,4 @@ class QuestLogTest {
         assertEquals(0, log.stepsThisWeek(nextMonday))
         assertEquals(1, log.with(walk.id, nextMonday, true).entries.size)
     }
-
-    @Test
-    fun `five full days reach the summit and it is capped there`() {
-        var log = QuestLog()
-        for (day in 0L..6L) {
-            DEFAULT_QUESTS.forEach { log = log.with(it.id, monday.plusDays(day), true) }
-        }
-        assertEquals(SUMMIT_STEPS, log.stepsThisWeek(monday.plusDays(4)))
-        assertEquals(SUMMIT_STEPS, log.stepsThisWeek(monday.plusDays(6)))
-    }
 }
