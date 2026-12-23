@@ -46,13 +46,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Tap the widget on an emulator
+        env:
+          RUNS: "3"
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          script: gradle connectedDebugAndroidTest --stacktrace; result=$?; mkdir -p shots; adb pull /sdcard/Download shots; adb logcat -d > shots/logcat.txt; exit $result
+          script: sh .github/widget-test.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
