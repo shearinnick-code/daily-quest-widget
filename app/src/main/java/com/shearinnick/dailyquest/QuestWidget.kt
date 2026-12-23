@@ -42,7 +42,6 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -130,19 +129,14 @@ private fun QuestWidgetContent(state: QuestState, now: LocalDateTime) {
                 backgroundColor = track,
             )
             state.plan.questsFor(today).forEach { quest ->
-                val done = state.log.isDone(quest, today)
                 CheckBox(
-                    checked = done,
+                    checked = state.log.isDone(quest, today),
                     onCheckedChange = actionRunCallback<ToggleQuest>(
                         actionParametersOf(QUEST_ID to quest.id),
                     ),
                     modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
                     text = quest.title,
-                    style = TextStyle(
-                        color = ink,
-                        fontSize = 15.sp,
-                        textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-                    ),
+                    style = TextStyle(color = ink, fontSize = 15.sp),
                     colors = CheckboxDefaults.colors(checkedColor = green, uncheckedColor = ink),
                     maxLines = 2,
                 )
