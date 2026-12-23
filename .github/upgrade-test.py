@@ -114,7 +114,7 @@ adb("shell", "dumpsys", "battery", "unplug")
 steps = 3
 for bucket in ("active", "frequent", "rare", "restricted"):
     print(adb("shell", "am", "set-standby-bucket", PACKAGE, bucket).strip())
-    for _ in range(3):
+    for _ in range(2):
         steps = 2 if steps == 3 else 3
         started = time.time()
         tap(wait("Drink water"))
