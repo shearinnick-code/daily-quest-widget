@@ -41,6 +41,8 @@ class MainActivity : Activity() {
 
     private val store by lazy { QuestStore(this) }
     private val fields = mutableMapOf<String, EditText>()
+    private val skillMenus = mutableMapOf<String, Spinner>()
+    private lateinit var skills: TextView
     private lateinit var art: ImageView
     private lateinit var level: TextView
     private lateinit var experience: ProgressBar
@@ -121,6 +123,10 @@ class MainActivity : Activity() {
         column.addView(experience)
         column.addView(progress)
         column.addView(text(R.string.intro, 16f))
+        skills = text(size = 16f)
+        column.addView(text(R.string.skills_heading, 22f, bold = true, topSpace = 24))
+        column.addView(text(R.string.skills_hint, 14f))
+        column.addView(skills)
         column.addView(text(R.string.summit_heading, 22f, bold = true, topSpace = 24))
         column.addView(text(R.string.summit_hint, 14f))
         column.addView(
@@ -149,6 +155,14 @@ class MainActivity : Activity() {
             fields[questId] = field
             column.addView(text(label, 16f, topSpace = 12).apply { labelFor = field.id })
             column.addView(field)
+            val menu = Spinner(this).apply {
+                id = View.generateViewId()
+                isSaveEnabled = false
+                minimumHeight = dp(48)
+            }
+            skillMenus[questId] = menu
+            column.addView(text(R.string.trains, 14f).apply { labelFor = menu.id })
+            column.addView(menu)
         }
         column.addView(button(R.string.save_goals) { saveGoals() })
         column.addView(button(R.string.add_widget) { addWidget() })
@@ -180,6 +194,10 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.progress, steps, goal)
         }
+        skills.text = saved.skills(today).toList().joinToString("\n") { (skill, score) ->
+            val row = getString(R.string.skill_row, skill.label, score.value, score.quests, QUESTS_PER_POINT)
+            if (score.ready > 0) row + getString(R.string.skill_ready, score.ready) else row
+        }
         summit.text = goal.toString()
         lower.isEnabled = goal > SUMMIT_RANGE.first
         higher.isEnabled = goal < SUMMIT_RANGE.last
@@ -199,14 +217,35 @@ class MainActivity : Activity() {
         DEFAULT_QUESTS.forEach { quest ->
             val field = fields.getValue(quest.id)
             val typed = if (day == null) saved.plan.everyDay else saved.plan.byDay[day].orEmpty()
-            field.setText(typed[quest.id].orEmpty())
-            field.hint = if (day == null) quest.title else saved.plan.everyDayTitle(quest)
+            val usual = saved.plan.usual(quest)
+            field.setText(typed[quest.id]?.title.orEmpty())
+            field.hint = if (day == null) quest.title else usual.title
+            val menu = skillMenus.getValue(quest.id)
+            menu.adapter = ArrayAdapter(
+                this,
+                android.R.layout.simple_spinner_dropdown_item,
+                skillChoices(day).map { skill ->
+                    if (skill == null) {
+                        getString(R.string.same_skill, usual.skill.label)
+                    } else {
+                        getString(R.string.skill_choice, skill.label, skill.hint)
+                    }
+                },
+            )
+            val chosen = if (day == null) usual.skill else typed[quest.id]?.skill
+            menu.setSelection(skillChoices(day).indexOf(chosen))
         }
     }
 
+    /** A weekday can also keep the every-day skill, shown as null. */
+    private fun skillChoices(day: DayOfWeek?): List<Skill?> =
+        if (day == null) Skill.entries else listOf(null) + Skill.entries
+
     private fun saveGoals(): Job? {
         val day = shownDay
-        val goals = fields.mapValues { it.value.text.toString() }
+        val goals = fields.mapValues { (questId, field) ->
+            Goal(field.text.toString(), skillChoices(day)[skillMenus.getValue(questId).selectedItemPosition])
+        }
         return screen?.launch {
             store.setGoals(day, goals)
             QuestWidget().updateAll(this@MainActivity)

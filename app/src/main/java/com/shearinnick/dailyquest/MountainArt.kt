@@ -97,15 +97,39 @@ object MountainArt {
         return Bitmap.createScaledBitmap(small, w * UPSCALE, h * UPSCALE, false)
     }
 
+    /** The climber up close, with pixels twice the size of the mountain's. */
+    fun portrait(widthDp: Float, heightDp: Float, phase: SkyPhase): Bitmap {
+        val w = (widthDp / DP_PER_PIXEL / 2).roundToInt().coerceIn(16, 40)
+        val h = (heightDp / DP_PER_PIXEL / 2).roundToInt().coerceIn(24, 50)
+        val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Portrait(Canvas(small), w, h, phase).draw()
+        return Bitmap.createScaledBitmap(small, w * UPSCALE * 2, h * UPSCALE * 2, false)
+    }
+
+    private class Portrait(canvas: Canvas, w: Int, h: Int, phase: SkyPhase) : Pixels(canvas, w, h, phase) {
+        fun draw() {
+            sky()
+            if (phase == SkyPhase.NIGHT) stars(w / 2)
+            val ground = h - 6
+            for (x in 0 until w) {
+                val height = 9 + (3 * sin(x / 4.0)).roundToInt()
+                px(x, ground - height, colors.hills, 1, height)
+            }
+            px(0, ground, colors.grass[0], w, 6)
+            for (i in 0 until w / 2) {
+                px((noise(i, 9) * w).toInt(), ground + 1 + (noise(i, 10) * 5).toInt(), colors.grass[1])
+            }
+            sprite((w - 9) / 2, h - 3 - SPRITE.size)
+        }
+    }
+
     private class Scene(
-        private val canvas: Canvas,
-        private val w: Int,
-        private val h: Int,
+        canvas: Canvas,
+        w: Int,
+        h: Int,
         private val summit: Int,
-        private val phase: SkyPhase,
-    ) {
-        private val paint = Paint().apply { isAntiAlias = false }
-        private val colors = PALETTES.getValue(phase)
+        phase: SkyPhase,
+    ) : Pixels(canvas, w, h, phase) {
         private val cx = w / 2
         private val top = 13
         private val bottom = h - 7
@@ -113,6 +137,7 @@ object MountainArt {
 
         fun draw(step: Int) {
             sky()
+            lights()
             hills()
             mountain()
             listOf(0.05f, 0.16f, 0.86f, 0.96f).forEachIndexed { i, f ->
@@ -125,35 +150,8 @@ object MountainArt {
             climber(step)
         }
 
-        private fun px(x: Int, y: Int, color: String, width: Int = 1, height: Int = 1) {
-            paint.color = Color.parseColor(color)
-            canvas.drawRect(
-                x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat(), paint,
-            )
-        }
-
-        private fun noise(x: Int, y: Int): Float {
-            val n = sin(x * 127.1 + y * 311.7) * 43758.5453
-            return (n - floor(n)).toFloat()
-        }
-
-        private fun sky() {
-            val bands = colors.sky
-            for (y in 0 until h) {
-                val v = y * 4f / h
-                val band = v.toInt().coerceAtMost(3)
-                px(0, y, bands[band], w)
-                if (v - band > 0.72f && band < 3) {
-                    for (x in (y % 2) until w step 2) px(x, y, bands[band + 1])
-                }
-            }
-            if (phase == SkyPhase.NIGHT) {
-                for (i in 0 until w / 2) {
-                    val x = (noise(i, 1) * w).toInt()
-                    val y = (noise(i, 2) * h * 0.55f).toInt()
-                    px(x, y, if (i % 3 == 0) "#F5EDC8" else "#A9B3D6")
-                }
-            }
+        private fun lights() {
+            if (phase == SkyPhase.NIGHT) stars(w / 2)
             // The sun rises on the left and sets on the right, half behind the hills.
             val low = phase == SkyPhase.SUNRISE || phase == SkyPhase.SUNSET
             val x = (w * if (phase == SkyPhase.SUNSET) 0.84f else 0.1f).roundToInt()
@@ -242,8 +240,53 @@ object MountainArt {
 
         private fun climber(step: Int) {
             val (x, y) = trailAt(step.toFloat() / summit)
-            val left = x - 4
-            val head = y - SPRITE.size
+            sprite(x - 4, y - SPRITE.size)
+        }
+    }
+
+    /** The parts shared by both pictures. */
+    private abstract class Pixels(
+        private val canvas: Canvas,
+        protected val w: Int,
+        protected val h: Int,
+        protected val phase: SkyPhase,
+    ) {
+        private val paint = Paint().apply { isAntiAlias = false }
+        protected val colors = PALETTES.getValue(phase)
+
+        protected fun px(x: Int, y: Int, color: String, width: Int = 1, height: Int = 1) {
+            paint.color = Color.parseColor(color)
+            canvas.drawRect(
+                x.toFloat(), y.toFloat(), (x + width).toFloat(), (y + height).toFloat(), paint,
+            )
+        }
+
+        protected fun noise(x: Int, y: Int): Float {
+            val n = sin(x * 127.1 + y * 311.7) * 43758.5453
+            return (n - floor(n)).toFloat()
+        }
+
+        protected fun sky() {
+            val bands = colors.sky
+            for (y in 0 until h) {
+                val v = y * 4f / h
+                val band = v.toInt().coerceAtMost(3)
+                px(0, y, bands[band], w)
+                if (v - band > 0.72f && band < 3) {
+                    for (x in (y % 2) until w step 2) px(x, y, bands[band + 1])
+                }
+            }
+        }
+
+        protected fun stars(count: Int) {
+            for (i in 0 until count) {
+                val x = (noise(i, 1) * w).toInt()
+                val y = (noise(i, 2) * h * 0.55f).toInt()
+                px(x, y, if (i % 3 == 0) "#F5EDC8" else "#A9B3D6")
+            }
+        }
+
+        protected fun sprite(left: Int, head: Int) {
             // A dark outline first, then the sprite on top.
             forEachSpritePixel { col, row, _ ->
                 px(left + col - 1, head + row, "#2B1A18", 3, 1)

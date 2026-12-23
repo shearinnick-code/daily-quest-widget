@@ -31,10 +31,11 @@
   .xp i { display: block; height: 100%; background: #3f7d3a; }
   .flip { display: block; flex: none; border: 0; padding: 0; background: none; cursor: pointer; }
   .flip:focus-visible { outline: 3px solid #d9782d; outline-offset: -3px; }
-  .stat { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; }
-  .stat canvas { width: 27px; height: 27px; flex: none; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; padding: 2px 6px 0; }
+  .stat { display: flex; align-items: center; gap: 6px; min-height: 46px; }
+  .stat canvas { width: 18px; height: 18px; flex: none; }
   .stat div { flex: 1; }
-  .stat .name { display: flex; justify-content: space-between; font-size: 15px; font-weight: 500; line-height: 1.2; }
+  .stat .name { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
   .pips { display: flex; gap: 3px; margin-top: 4px; }
   .pips i { flex: 1; height: 6px; border: 1px solid currentColor; }
   .pips i.on { background: currentColor; }
@@ -49,13 +50,14 @@
 <body>
 <main id="root">
   <h1>Daily Quest: first sketch</h1>
-  <p>Tap a quest to move the climber and train a stat. In layout A, tap the mountain to flip to the character sheet, and tap the portrait to flip back.</p>
+  <p>Tap a quest to move the climber and train a skill. Each goal trains the skill you pick for it, and every five quests in a skill become a point when you level up. In layout A, tap the mountain to flip to the character sheet, and tap the portrait to flip back.</p>
   <div class="controls">
     <label>Steps to the summit <input id="goal" type="range" min="3" max="21" value="15"> <output id="goalOut">15</output></label>
     <label>Steps before today <input id="base" type="range" min="0" max="21" value="6"> <output id="baseOut">6</output></label>
     <label>Weeks won <input id="weeks" type="range" min="0" max="20" value="3"> <output id="weeksOut">3</output></label>
     <label>Time of day <select id="time"><option value="sunrise">Sunrise</option><option value="day" selected>Day</option><option value="sunset">Sunset</option><option value="night">Night</option></select></label>
   </div>
+  <div class="controls" id="picks"></div>
   <div class="grid">
     <section><h2>A. Side by side</h2><div class="widget a" id="front"><button class="flip" type="button" aria-label="Show character sheet"><canvas class="scene" width="56" height="64"></canvas></button><div class="panel"><div class="head"><span class="count"></span><span class="level"></span></div><div class="xp"><i></i></div><div class="list"></div></div></div><div class="widget a" id="back" hidden><button class="flip" type="button" aria-label="Show mountain"><canvas class="portrait" width="28" height="32"></canvas></button><div class="panel"><div class="head"><span>Climber</span><span class="level"></span></div><div class="xp"><i></i></div><div class="stats"></div></div></div></section>
     <section><h2>Character sheet</h2><div class="widget a"><button class="flip" type="button" aria-label="Show mountain"><canvas class="portrait" width="28" height="32"></canvas></button><div class="panel"><div class="head"><span>Climber</span><span class="level"></span></div><div class="xp"><i></i></div><div class="stats"></div></div></div></section>
@@ -133,12 +135,16 @@ function draw(cv, step, tod) {
   }));
   SPRITE.forEach((r, y) => [...r].forEach((k, x) => { if (k !== ".") px(ox + x, oy + y, SC[k]); }));
 }
-// Each area trains one stat. Every five finished quests raise it by one.
-const STATS = [
-  { name: "Strength", perWeek: 6, color: "#c8402f", icon: [".####..", ".####..", ".####..", ".#####.", ".######", "#######", "ddddddd"] },
-  { name: "Wisdom", perWeek: 4, color: "#3f6fb0", icon: ["##...##", "###.###", "#ww#ww#", "#ww#ww#", "#ww#ww#", "###d###", "..ddd.."] },
-  { name: "Vitality", perWeek: 5, color: "#3a94a8", icon: ["...#...", "..###..", "..###..", ".#w###.", ".#w###.", ".#####.", "..###.."] }
+const SKILLS = [
+  { name: "Strength", short: "STR", hint: "exercise, sports, chores", color: "#c8402f", icon: [".....##", "....###", "d..###.", ".d###..", "..d#...", ".d.d...", "d......"] },
+  { name: "Dexterity", short: "DEX", hint: "stretching, balance, crafts", color: "#4b8a3c", icon: [".####..", ".####..", ".####..", ".#####.", ".######", "#######", "ddddddd"] },
+  { name: "Constitution", short: "CON", hint: "water, meals, meds, sleep", color: "#c0506a", icon: [".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#..."] },
+  { name: "Intelligence", short: "INT", hint: "reading, studying, work", color: "#3f6fb0", icon: ["##...##", "###.###", "#ww#ww#", "#ww#ww#", "#ww#ww#", "###d###", "..ddd.."] },
+  { name: "Wisdom", short: "WIS", hint: "journaling, rest, reflection", color: "#8a5fb5", icon: [".......", "..###..", ".#www#.", "#wwdww#", ".#www#.", "..###..", "......."] },
+  { name: "Charisma", short: "CHA", hint: "friends, family, networking", color: "#c98a1e", icon: [".#####.", "#######", "#w#w#w#", "#######", ".#####.", "..#....", ".#....."] }
 ];
+// The skill each goal trains.
+const picks = [0, 3, 2];
 const PER_POINT = 5;
 function drawIcon(cv, stat) {
   const g = cv.getContext("2d");
@@ -165,15 +171,18 @@ function drawPortrait(cv, tod) {
   each((x, y) => { px(x - 1, y, "#2b1a18", 3, 1); px(x, y - 1, "#2b1a18", 1, 3); });
   each((x, y, k) => px(x, y, SC[k]));
 }
-function statRow(i) {
-  const s = STATS[i], week = Math.floor((+base.value + 2 - i) / 3);
-  const total = +weeks.value * s.perWeek + week + (done[i] ? 1 : 0);
-  const value = 1 + Math.floor(total / PER_POINT), toward = total % PER_POINT;
+function statRow(k) {
+  const s = SKILLS[k], step = +base.value + done.filter(Boolean).length;
+  // The sketch pretends each week already won gave one point per goal.
+  let points = +weeks.value * picks.filter(p => p === k).length;
+  let bank = picks.reduce((n, p, i) => n + (p === k ? Math.floor((+base.value + 2 - i) / 3) + (done[i] ? 1 : 0) : 0), 0);
+  if (step >= GOAL) { points += Math.floor(bank / PER_POINT); bank %= PER_POINT; }
+  const ready = Math.floor(bank / PER_POINT), filled = Math.min(bank, PER_POINT);
   const row = document.createElement("div"); row.className = "stat"; row.setAttribute("role", "img");
-  row.setAttribute("aria-label", `${s.name} ${value}, ${toward} of ${PER_POINT} quests toward the next point`);
+  row.setAttribute("aria-label", `${s.name} ${1 + points}, ${bank} quests toward the next point`);
   const icon = document.createElement("canvas"); icon.width = icon.height = 9; drawIcon(icon, s);
   const box = document.createElement("div");
-  box.innerHTML = `<div class="name"><span>${s.name}</span><b>${value}</b></div><div class="pips">${[0, 1, 2, 3, 4].map(n => `<i class="${n < toward ? "on" : ""}"></i>`).join("")}</div>`;
+  box.innerHTML = `<div class="name"><span>${s.short}</span><span>${1 + points}${ready ? `+${ready}` : ""}</span></div><div class="pips">${[0, 1, 2, 3, 4].map(n => `<i class="${n < filled ? "on" : ""}"></i>`).join("")}</div>`;
   row.append(icon, box); return row;
 }
 function button(i) {
@@ -190,7 +199,7 @@ function render() {
   root.classList.toggle("night", time.value === "night");
   document.getElementById("weeksOut").textContent = weeks.value;
   document.querySelectorAll(".portrait").forEach(c => drawPortrait(c, time.value));
-  document.querySelectorAll(".stats").forEach(e => e.replaceChildren(...STATS.map((_, i) => statRow(i))));
+  document.querySelectorAll(".stats").forEach(e => e.replaceChildren(...SKILLS.map((_, k) => statRow(k))));
   document.querySelectorAll(".scene").forEach(c => { c.setAttribute("role", "img"); c.setAttribute("aria-label", `Climber at step ${step} of ${GOAL}`); draw(c, step, time.value); });
   document.querySelectorAll(".count").forEach(e => e.textContent = step >= GOAL ? "Summit!" : `Step ${step} of ${GOAL}`);
   document.querySelectorAll(".level").forEach(e => e.textContent = `Lv ${1 + +weeks.value + (step >= GOAL ? 1 : 0)}`);
@@ -199,6 +208,14 @@ function render() {
   const n = done.indexOf(false), next = document.querySelector(".next");
   if (n >= 0) next.replaceChildren(button(n)); else next.textContent = "All done today";
 }
+quests.forEach((title, i) => {
+  const label = document.createElement("label"), pick = document.createElement("select");
+  SKILLS.forEach((s, k) => pick.add(new Option(`${s.name}: ${s.hint}`, k)));
+  pick.onchange = () => { picks[i] = +pick.value; render(); };
+  label.append(title, pick); document.getElementById("picks").append(label);
+  const asked = new URLSearchParams(location.search).get("picks"); if (asked) picks[i] = +asked[i];
+  pick.value = picks[i];
+});
 base.oninput = render; goal.oninput = render; weeks.oninput = render;
 const front = document.getElementById("front"), back = document.getElementById("back");
 const flip = sheet => { front.hidden = sheet; back.hidden = !sheet; (sheet ? back : front).querySelector(".flip").focus(); };

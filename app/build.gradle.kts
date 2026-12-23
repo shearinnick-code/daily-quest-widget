@@ -13,7 +13,7 @@ android {
         targetSdk = 36
         // Each cloud build gets a higher number, so it installs as an update.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.3.0"
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -22,6 +22,8 @@ on their day and habits. The repository should show the design reasoning as well
 | Map | Starts again every Monday |
 | Summit | 15 of the week's 21 quests by default, so a few misses still allow a summit. Adjustable from 3 to 21, and the path redraws to match |
 | Levels | Each week that reaches the summit adds one level. The experience bar is the current week's climb. Past levels are never lost |
+| Skills | The six abilities from classic tabletop RPGs: Strength, Dexterity, Constitution, Intelligence, Wisdom and Charisma. Each goal trains one chosen skill. On a level-up, every five quests in a skill become a point, and extras carry over |
+| Character sheet | Tap the mountain to flip to it, and tap the portrait to flip back |
 | Sky | Sunrise from 6:00, day from 9:00, sunset from 17:00, night from 20:00. Fixed hours avoid asking for a location |
 | First layout | A, side by side |
 | Test phone | Pixel 9a |

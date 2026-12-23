@@ -17,7 +17,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.glance.appwidget.updateAll
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -84,13 +86,24 @@ class WidgetTapTest {
 
         val today = LocalDate.now().dayOfWeek
         runBlocking {
-            QuestStore(context).setGoals(null, mapOf("move" to "Stretch", "learn" to "Sketch"))
-            QuestStore(context).setGoals(today, mapOf("move" to "Run 2 miles"))
+            QuestStore(context).setGoals(null, mapOf("move" to Goal("Stretch"), "learn" to Goal("Sketch")))
+            QuestStore(context).setGoals(today, mapOf("move" to Goal("Run 2 miles", Skill.DEXTERITY)))
             QuestWidget().updateAll(context)
         }
         waitFor(root, "Run 2 miles")
         waitFor(root, "Sketch")
         shot("5-new-goals")
+
+        // Today's finished walk keeps the skill it had when it was checked off.
+        tapPicture(root, "character sheet")
+        waitFor(root, "STR 1")
+        waitFor(root, "CHA 1")
+        shot("6-character-sheet")
+        val skills = runBlocking { QuestStore(context).state.first() }.skills(LocalDate.now())
+        assertEquals(1, skills.getValue(Skill.STRENGTH).quests)
+        assertEquals(0, skills.getValue(Skill.DEXTERITY).quests)
+        tapPicture(root, "mountain")
+        waitFor(root, "Run 2 miles")
     }
 
     @Test
@@ -103,6 +116,12 @@ class WidgetTapTest {
                 }
             }
         }
+    }
+
+    private fun tapPicture(root: View, description: String) = instrumentation.runOnMainSync {
+        var view: View? = views(root).first { description in it.contentDescription?.toString().orEmpty() }
+        while (view != null && !view.hasOnClickListeners()) view = view.parent as? View
+        assertTrue("tap $description", view?.performClick() == true)
     }
 
     private fun tapQuest(root: View, index: Int) = instrumentation.runOnMainSync {
