@@ -5,7 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 
-/** Pixel art for the character sheet. Ported from docs/sketches/widget-sketch.html. */
+/** Pixel art for the quest list and character sheet. Ported from docs/sketches/widget-sketch.html. */
 object SkillArt {
     private const val UPSCALE = 6
 
@@ -44,6 +44,24 @@ object SkillArt {
                     }
                 }
             }
+        }
+    }
+
+    fun emptyBox(ink: Int): Bitmap = draw(12, 12) { canvas, paint ->
+        paint.color = ink
+        canvas.drawRect(0f, 0f, 12f, 1f, paint)
+        canvas.drawRect(0f, 11f, 12f, 12f, paint)
+        canvas.drawRect(0f, 0f, 1f, 12f, paint)
+        canvas.drawRect(11f, 0f, 12f, 12f, paint)
+    }
+
+    fun checkedBox(fill: Int, tick: Int): Bitmap = draw(12, 12) { canvas, paint ->
+        paint.color = fill
+        canvas.drawRect(0f, 0f, 12f, 12f, paint)
+        paint.color = tick
+        // Two pixels tall at each step: down to the corner of the tick, then up.
+        listOf(5, 6, 7, 6, 5, 4, 3).forEachIndexed { i, y ->
+            canvas.drawRect(i + 2f, y.toFloat(), i + 3f, y + 2f, paint)
         }
     }
 

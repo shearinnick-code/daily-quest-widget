@@ -20,14 +20,11 @@ import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.CheckBox
-import androidx.glance.appwidget.CheckboxDefaults
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.ToggleableStateKey
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
@@ -75,6 +72,7 @@ class QuestWidget : GlanceAppWidget() {
 /** Whether this widget shows the character sheet instead of the mountain. */
 private val SHEET_OPEN = booleanPreferencesKey("sheet_open")
 private val QUEST_ID = ActionParameters.Key<String>("quest_id")
+private val DONE = ActionParameters.Key<Boolean>("done")
 
 /** Runs when a quest is checked or unchecked on the home screen. */
 class ToggleQuest : ActionCallback {
@@ -84,7 +82,7 @@ class ToggleQuest : ActionCallback {
         parameters: ActionParameters,
     ) {
         val questId = parameters[QUEST_ID] ?: return
-        val done = parameters[ToggleableStateKey] ?: return
+        val done = parameters[DONE] ?: return
         QuestStore(context).setDone(questId, LocalDate.now(), done)
         QuestWidget().updateAll(context)
     }
@@ -103,10 +101,12 @@ class FlipWidget : ActionCallback {
 }
 
 private class Look(night: Boolean) {
-    val paper = fixed(if (night) Color(0xFF35283A) else Color(0xFFF4E3B5))
+    val paperColor = if (night) Color(0xFF35283A) else Color(0xFFF4E3B5)
+    val paper = fixed(paperColor)
     val inkColor = if (night) Color(0xFFF8E7C0) else Color(0xFF4A2C1A)
     val ink = fixed(inkColor)
-    val green = fixed(if (night) Color(0xFF8CCB6E) else Color(0xFF3F7D3A))
+    val greenColor = if (night) Color(0xFF8CCB6E) else Color(0xFF3F7D3A)
+    val green = fixed(greenColor)
     val track = fixed(if (night) Color(0xFF5A4660) else Color(0xFFD9C08A))
     val heading = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
 }
@@ -182,20 +182,42 @@ private fun QuestWidgetContent(state: QuestState, now: LocalDateTime, sheetOpen:
                 }
             } else {
                 state.plan.questsFor(today).forEach { quest ->
-                    CheckBox(
-                        checked = state.log.isDone(quest, today),
-                        onCheckedChange = actionRunCallback<ToggleQuest>(
-                            actionParametersOf(QUEST_ID to quest.id),
-                        ),
-                        modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                        text = quest.title,
-                        style = TextStyle(color = look.ink, fontSize = 15.sp),
-                        colors = CheckboxDefaults.colors(checkedColor = look.green, uncheckedColor = look.ink),
-                        maxLines = 2,
-                    )
+                    QuestRow(quest, state.log.isDone(quest, today), look, GlanceModifier.defaultWeight())
                 }
             }
         }
+    }
+}
+
+/**
+ * A quest with its checkbox. The box is a picture instead of Android's own checkbox, which can
+ * get stuck halfway through its fill animation when the widget redraws.
+ */
+@Composable
+private fun QuestRow(quest: Quest, done: Boolean, look: Look, modifier: GlanceModifier) {
+    Row(
+        modifier = modifier.fillMaxWidth().clickable(
+            actionRunCallback<ToggleQuest>(actionParametersOf(QUEST_ID to quest.id, DONE to !done)),
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val box = if (done) {
+            SkillArt.checkedBox(look.greenColor.toArgb(), look.paperColor.toArgb())
+        } else {
+            SkillArt.emptyBox(look.inkColor.toArgb())
+        }
+        Image(
+            provider = ImageProvider(box),
+            contentDescription = if (done) "Done" else "Not done",
+            modifier = GlanceModifier.size(24.dp),
+        )
+        Spacer(GlanceModifier.width(10.dp))
+        Text(
+            text = quest.title,
+            modifier = GlanceModifier.defaultWeight(),
+            style = TextStyle(color = look.ink, fontSize = 15.sp),
+            maxLines = 2,
+        )
     }
 }
 

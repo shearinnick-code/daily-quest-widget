@@ -10,7 +10,6 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CompoundButton
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -63,10 +62,11 @@ class WidgetTapTest {
 
         waitFor(root, "Step 0 of 15")
         shot("1-before")
-        tapQuest(root, 0)
+        tap(root, "Walk 10 minutes")
         waitFor(root, "Step 1 of 15")
+        assertEquals(1, views(root).count { it.contentDescription == "Done" })
         shot("2-after-tap")
-        tapQuest(root, 0)
+        tap(root, "Walk 10 minutes")
         waitFor(root, "Step 0 of 15")
         shot("3-after-undo")
 
@@ -77,8 +77,8 @@ class WidgetTapTest {
             QuestWidget().updateAll(context)
         }
         waitFor(root, "Step 0 of 3")
-        for (index in 0..2) {
-            tapQuest(root, index)
+        DEFAULT_QUESTS.forEachIndexed { index, quest ->
+            tap(root, quest.title)
             waitFor(root, if (index < 2) "Step ${index + 1} of 3" else "Summit reached!")
         }
         waitFor(root, "Lv 2")
@@ -95,14 +95,14 @@ class WidgetTapTest {
         shot("5-new-goals")
 
         // Today's finished walk keeps the skill it had when it was checked off.
-        tapPicture(root, "character sheet")
+        tap(root, "character sheet")
         waitFor(root, "STR 1")
         waitFor(root, "CHA 1")
         shot("6-character-sheet")
         val skills = runBlocking { QuestStore(context).state.first() }.skills(LocalDate.now())
         assertEquals(1, skills.getValue(Skill.STRENGTH).quests)
         assertEquals(0, skills.getValue(Skill.DEXTERITY).quests)
-        tapPicture(root, "mountain")
+        tap(root, "mountain")
         waitFor(root, "Run 2 miles")
     }
 
@@ -118,14 +118,13 @@ class WidgetTapTest {
         }
     }
 
-    private fun tapPicture(root: View, description: String) = instrumentation.runOnMainSync {
-        var view: View? = views(root).first { description in it.contentDescription?.toString().orEmpty() }
+    /** Taps the picture or row whose text or description contains [label]. */
+    private fun tap(root: View, label: String) = instrumentation.runOnMainSync {
+        var view: View? = views(root).first {
+            label in it.contentDescription?.toString().orEmpty() || (it as? TextView)?.text?.contains(label) == true
+        }
         while (view != null && !view.hasOnClickListeners()) view = view.parent as? View
-        assertTrue("tap $description", view?.performClick() == true)
-    }
-
-    private fun tapQuest(root: View, index: Int) = instrumentation.runOnMainSync {
-        views(root).filterIsInstance<CompoundButton>()[index].performClick()
+        assertTrue("tap $label", view?.performClick() == true)
     }
 
     private fun waitFor(root: View, text: String) {
