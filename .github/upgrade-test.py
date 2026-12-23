@@ -109,10 +109,32 @@ before = [(n[0], n[3]) for n in nodes()]
 tap(wait("Drink water"))
 expect("tap after opening the app", "Step 3 of 15")
 
+# Android limits background work for apps that are used less, but only on battery.
+adb("shell", "dumpsys", "battery", "unplug")
+steps = 3
+for bucket in ("active", "frequent", "rare", "restricted"):
+    print(adb("shell", "am", "set-standby-bucket", PACKAGE, bucket).strip())
+    for _ in range(3):
+        steps = 2 if steps == 3 else 3
+        started = time.time()
+        tap(wait("Drink water"))
+        expect(bucket + " tap", "Step %d of 15" % steps, 45)
+        print("      %.0f seconds, bucket now %s" % (
+            time.time() - started, adb("shell", "am", "get-standby-bucket", PACKAGE).strip()), flush=True)
+        # Let the widget's background session end, so the next tap has to start one.
+        time.sleep(60)
+    tap(wait("Climber at step"))
+    expect(bucket + " character sheet", "STR 1", 45)
+    tap(wait("Your climber"))
+    expect(bucket + " mountain", "Climber at step", 45)
+open_app()
+time.sleep(5)
+print("app at the end:", [n[0] for n in nodes()])
+
 if failures:
     print("before last tap:", before)
     log = adb("logcat", "-d")
-    keep = r"AndroidRuntime|Glance|WM-|AppWidget|dailyquest|RemoteViews|ANR"
+    keep = r"AndroidRuntime|Glance|WM-|JobScheduler|QuotaController|AppWidget|dailyquest|RemoteViews|ANR"
     lines = [line for line in log.splitlines() if re.search(keep, line)]
     print("\n".join(line[:260] for line in lines[:220]))
 print("FAILURES:", failures)
