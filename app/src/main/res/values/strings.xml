@@ -8,6 +8,11 @@
     <string name="summit_reached">Summit reached!</string>
     <string name="climber_at">Climber at step %1$d of %2$d</string>
     <string name="level">Level %1$d</string>
+    <string name="default_name">Climber</string>
+    <string name="name_heading">Your name</string>
+    <string name="name_hint">Shown at the top of your character sheet.</string>
+    <string name="save_name">Save name</string>
+    <string name="name_saved">Name saved</string>
     <string name="skills_heading">Your skills</string>
     <string name="skills_hint">Each finished quest trains one skill. When you level up, every five quests in a skill become a point. Extra quests carry over.</string>
     <string name="skill_row">%1$s %2$d, with %3$d of %4$d quests</string>

@@ -151,7 +151,7 @@ private fun QuestWidgetContent(state: QuestState, now: LocalDateTime, sheetOpen:
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Text(
                     text = when {
-                        sheetOpen -> "Climber"
+                        sheetOpen -> state.name.ifEmpty { LocalContext.current.getString(R.string.default_name) }
                         state.atSummit(today) -> "Summit reached!"
                         else -> "Step $steps of $summit"
                     },

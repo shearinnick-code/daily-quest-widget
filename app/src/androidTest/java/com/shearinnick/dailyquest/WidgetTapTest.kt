@@ -96,6 +96,12 @@ class WidgetTapTest {
 
         // Today's finished walk keeps the skill it had when it was checked off.
         tap(root, "character sheet")
+        waitFor(root, "Climber")
+        runBlocking {
+            QuestStore(context).setName("  Robin  Hill ")
+            QuestWidget().updateAll(context)
+        }
+        waitFor(root, "Robin Hill")
         waitFor(root, "STR 1")
         waitFor(root, "CHA 1")
         shot("6-character-sheet")

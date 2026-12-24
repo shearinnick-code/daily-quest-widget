@@ -16,9 +16,10 @@ import kotlinx.coroutines.flow.map
 private val Context.questData by preferencesDataStore(name = "quests")
 private val ENTRIES = stringSetPreferencesKey("entries")
 private val SUMMIT = intPreferencesKey("summit_steps")
+private val NAME = stringPreferencesKey("climber_name")
 private val WEEKS_WON = stringSetPreferencesKey("weeks_won")
 
-/** Saves goals and completed quests on the phone. Nothing leaves the device. */
+/** Saves goals and completed quests on the phone. The app sends nothing itself, but Android's own backup may include them. */
 class QuestStore(context: Context) {
     private val data = context.applicationContext.questData
 
@@ -34,6 +35,12 @@ class QuestStore(context: Context) {
             val state = read(prefs)
             write(prefs, state.withSummit(state.summitSteps + by, day))
         }
+    }
+
+    /** Saves the climber's name. An empty name goes back to the default. */
+    suspend fun setName(typed: String) {
+        val name = cleanName(typed)
+        data.edit { prefs -> if (name.isEmpty()) prefs.remove(NAME) else prefs[NAME] = name }
     }
 
     /** Saves goals for one weekday, or for every day when [day] is null. Empty choices are cleared. */
@@ -59,9 +66,10 @@ class QuestStore(context: Context) {
         pastSkills = Skill.entries.associateWith { skill ->
             SkillScore(prefs[pointsKey(skill)] ?: 0, prefs[questsKey(skill)] ?: 0)
         },
+        name = prefs[NAME].orEmpty(),
     )
 
-    /** Saves the climb. Goals are saved separately by [setGoals]. */
+    /** Saves the climb. Goals and the name are saved separately by [setGoals] and [setName]. */
     private fun write(prefs: MutablePreferences, state: QuestState) {
         prefs[ENTRIES] = state.log.entries.map { it.toString() }.toSet()
         prefs[SUMMIT] = state.summitSteps

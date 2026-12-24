@@ -62,4 +62,11 @@ class QuestStateTest {
         assertEquals(21, QuestState().withSummit(50, monday).summitSteps)
         assertFalse(QuestState().withSummit(0, monday).atSummit(monday))
     }
+
+    @Test
+    fun namesAreTidiedToFitTheWidget() {
+        assertEquals("Robin Hill", cleanName("  Robin \n Hill "))
+        assertEquals("", cleanName("   "))
+        assertEquals("Bartholomew the", cleanName("Bartholomew the Bold"))
+    }
 }

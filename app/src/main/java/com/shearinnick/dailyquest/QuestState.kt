@@ -7,11 +7,19 @@ const val DEFAULT_SUMMIT_STEPS = 15
 /** The summit can be as near as one full day or as far as every quest in the week. */
 val SUMMIT_RANGE = 3..21
 
+/** The longest name that fits beside the level on the widget. */
+const val MAX_NAME_LENGTH = 16
+
+/** Tidies a typed name so it fits on one line. */
+fun cleanName(typed: String): String =
+    typed.trim().replace(Regex("\\s+"), " ").take(MAX_NAME_LENGTH).trim()
+
 /**
  * Everything the app remembers.
  *
  * [weeksWon] holds the Monday of each week that reached the summit. [pastSkills] holds skill
  * progress from finished weeks. This week's part is worked out from [log], so it can be undone.
+ * [name] is empty until the user types one.
  */
 data class QuestState(
     val log: QuestLog = QuestLog(),
@@ -19,6 +27,7 @@ data class QuestState(
     val summitSteps: Int = DEFAULT_SUMMIT_STEPS,
     val weeksWon: Set<LocalDate> = emptySet(),
     val pastSkills: Map<Skill, SkillScore> = emptyMap(),
+    val name: String = "",
 ) {
     /** One level for each week won. Everyone starts at level 1. */
     val level: Int get() = 1 + weeksWon.size

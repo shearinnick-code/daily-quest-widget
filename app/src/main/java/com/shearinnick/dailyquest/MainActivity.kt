@@ -11,6 +11,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
+import android.view.inputmethod.EditorInfo
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -42,6 +43,7 @@ class MainActivity : Activity() {
     private val store by lazy { QuestStore(this) }
     private val fields = mutableMapOf<String, EditText>()
     private val skillMenus = mutableMapOf<String, Spinner>()
+    private lateinit var nameField: EditText
     private lateinit var skills: TextView
     private lateinit var art: ImageView
     private lateinit var level: TextView
@@ -71,7 +73,10 @@ class MainActivity : Activity() {
                 store.state.collect { state ->
                     saved = state
                     showProgress()
-                    if (!fieldsReady) showGoals()
+                    if (!fieldsReady) {
+                        nameField.setText(state.name)
+                        showGoals()
+                    }
                 }
             }
         }
@@ -123,6 +128,23 @@ class MainActivity : Activity() {
         column.addView(experience)
         column.addView(progress)
         column.addView(text(R.string.intro, 16f))
+        nameField = EditText(this).apply {
+            id = View.generateViewId()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            filters = arrayOf(InputFilter.LengthFilter(MAX_NAME_LENGTH))
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            isSaveEnabled = false
+            minimumHeight = dp(48)
+            setHint(R.string.default_name)
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_DONE) saveName()
+                false // Let Android close the keyboard as usual.
+            }
+        }
+        column.addView(text(R.string.name_heading, 22f, bold = true, topSpace = 24).apply { labelFor = nameField.id })
+        column.addView(text(R.string.name_hint, 14f))
+        column.addView(nameField)
+        column.addView(button(R.string.save_name) { saveName() })
         skills = text(size = 16f)
         column.addView(text(R.string.skills_heading, 22f, bold = true, topSpace = 24))
         column.addView(text(R.string.skills_hint, 14f))
@@ -207,6 +229,15 @@ class MainActivity : Activity() {
         screen?.launch {
             store.moveSummit(by, LocalDate.now())
             QuestWidget().updateAll(this@MainActivity)
+        }
+    }
+
+    private fun saveName() {
+        val typed = nameField.text.toString()
+        screen?.launch {
+            store.setName(typed)
+            QuestWidget().updateAll(this@MainActivity)
+            Toast.makeText(this@MainActivity, R.string.name_saved, Toast.LENGTH_SHORT).show()
         }
     }
 
